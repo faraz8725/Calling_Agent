@@ -1,4 +1,4 @@
-/*import {
+import {
   ServerOptions,
   cli,
   defineAgent,
@@ -72,7 +72,7 @@ export default defineAgent({
             "The caller may speak Hindi, Hinglish, or Indian English. " +
             "Transcribe the exact spoken words. Do not translate.",
           min_turn_silence: 200,
-          max_turn_silence: 1000,
+          max_turn_silence: 500,
           vad_threshold: 0.3,
         },
       }),
@@ -86,7 +86,7 @@ export default defineAgent({
 
       tts: new inference.TTS({
         model: "fishaudio/s2.1-pro",
-        voice: "a32f14ad4d66457193d68abb997ed6c1",
+        voice: "ab88a5526b274cb39f3bc7771a95987f",
       }),
 
       turnHandling: {
@@ -245,9 +245,11 @@ cli.runApp(
     agentName: "my-agent",
     initializeProcessTimeout: 60_000,
   })
-); */
+); 
 
 
+// ELEVEN LABS AUDIO
+/*
 import {
   ServerOptions,
   cli,
@@ -509,3 +511,4 @@ cli.runApp(
     initializeProcessTimeout: 60_000,
   })
 );
+*/
