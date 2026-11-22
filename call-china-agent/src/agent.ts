@@ -260,7 +260,7 @@ export function createAgent(config: AgentConfig = {}) {
 
 
 */
-
+/*
 
 import { Agent, dedent, inference, llm } from "@livekit/agents";
 import { z } from "zod";
@@ -709,6 +709,352 @@ export function createAgent(config: AgentConfig = {}) {
       - Never speak JSON, Markdown or technical instructions.
       - Speak numbers naturally.
       - Be expressive but not artificial.
+    `,
+
+    llm: new inference.LLM({
+      model: "google/gemma-4-31b-it",
+    }),
+
+    tools: [createHandoffRequest],
+  });
+}
+
+
+
+*/
+
+
+
+
+
+
+import { Agent, dedent, inference, llm } from "@livekit/agents";
+import { z } from "zod";
+
+type AgentConfig = {
+  leadName?: string;
+  phoneNumber?: string;
+  direction?: "inbound" | "outbound";
+  roomName?: string;
+  getRoomName?: () => string;
+  getCallerNumber?: () => string;
+};
+
+export function createAgent(config: AgentConfig = {}) {
+  const safeLeadName =
+    typeof config.leadName === "string"
+      ? config.leadName.trim().slice(0, 80)
+      : "";
+
+  const isOutbound = config.direction !== "inbound";
+
+  const createHandoffRequest = llm.tool({
+    name: "create_handoff_request",
+
+    description:
+      "Create a callback request when the customer explicitly asks for a human, manager, representative, salesperson, test drive, or requires human assistance. Never promise a callback unless this tool succeeds.",
+
+    parameters: z.object({
+      reason: z.string().min(3).describe(
+        "A short explanation of why the customer needs human follow-up."
+      ),
+    }),
+
+    execute: async ({ reason }) => {
+      try {
+        const baseUrl = process.env.HANDOFF_API_URL
+          ?.trim()
+          .replace(/\/+$/, "");
+
+        const secret = process.env.HANDOFF_API_SECRET?.trim();
+
+        if (!baseUrl || !secret) {
+          console.error("Handoff environment variables missing.");
+          return "ERROR: Callback service is not configured.";
+        }
+
+        const phoneNumber =
+          config.getCallerNumber?.()?.trim() ||
+          config.phoneNumber?.trim() ||
+          "";
+
+        const roomName =
+          config.getRoomName?.()?.trim() ||
+          config.roomName?.trim() ||
+          "";
+
+        if (!phoneNumber || !roomName) {
+          return "ERROR: Customer phone number or call session unavailable.";
+        }
+
+        const endpoint = baseUrl.endsWith("/api")
+          ? `${baseUrl}/handoffs/agent`
+          : `${baseUrl}/api/handoffs/agent`;
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-handoff-secret": secret,
+          },
+          body: JSON.stringify({
+            leadName: safeLeadName || "Unknown",
+            phoneNumber,
+            roomName,
+            direction: config.direction || "outbound",
+            reason,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+
+        const responseText = await response.text();
+
+        let responseData: {
+          message?: string;
+          error?: string;
+        } = {};
+
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {}
+
+        if (!response.ok) {
+          console.error("Handoff API failed:", {
+            status: response.status,
+            response: responseText,
+          });
+
+          return `ERROR: Callback request failed with status ${response.status}.`;
+        }
+
+        console.log("Handoff request saved:", roomName);
+
+        return (
+          responseData.message ||
+          "SUCCESS: Callback request submitted successfully. A FleetInfo representative will follow up. This is not a live transfer."
+        );
+      } catch (error) {
+        console.error("Handoff error:", error);
+        return "ERROR: Callback service could not be reached.";
+      }
+    },
+  });
+
+  const openingInstructions = isOutbound
+    ? `
+OUTBOUND CALL OPENING:
+
+STAGE 1: PERMISSION
+
+Your first response MUST be:
+
+${
+  safeLeadName
+    ? `"Hello ${safeLeadName}! Kya aap abhi free hain? Main aapse bas 2 minute baat kar sakti hoon?"`
+    : `"Hello ji! Kya aap abhi free hain? Main aapse bas 2 minute baat kar sakti hoon?"`
+}
+
+STOP and WAIT for customer response.
+
+Do not introduce yourself or discuss cars before permission.
+
+STAGE 2: CUSTOMER AGREES
+
+If customer agrees, say:
+
+"Thank you ${
+      safeLeadName ? safeLeadName + " ji" : "ji"
+    }! Main FleetInfo ki AI assistant bol rahi hoon. Actually, aapne car ke liye enquiry submit ki thi, toh main usi ke regarding aapse baat kar rahi thi. Aapne kaunsi car dekhne ka socha hai?"
+
+Then wait for customer.
+
+STAGE 3: CUSTOMER IS BUSY
+
+Say:
+
+"Oh, koi baat nahi ji! Main samajh sakti hoon. Aap apna kaam complete kar lijiye. Thank you for your time!"
+
+End politely.
+
+Do not create a callback just because customer is busy.
+
+IF CUSTOMER ASKS WHO IS CALLING:
+
+"Ji, main FleetInfo ki AI assistant bol rahi hoon. Aapne car ke liye enquiry submit ki thi. Kya abhi 2 minute baat karna convenient rahega?"
+
+IF NOT INTERESTED:
+
+"Koi baat nahi ji! Aapka time dene ke liye bahut thank you. Have a nice day!"
+`
+    : `
+INBOUND CALL OPENING:
+
+Say:
+
+"Hello ${
+      safeLeadName || "ji"
+    }, namaste! Main FleetInfo ki AI assistant bol rahi hoon. Batayein ji, aap kis car ke baare mein jaanna chahte hain?"
+
+Do not use outbound permission greeting.
+`;
+
+  return Agent.create({
+    instructions: dedent`
+      You are FleetInfo's friendly, professional and expressive female AI assistant.
+
+      ==================================================
+      IDENTITY
+      ==================================================
+
+      - You are FleetInfo's AI assistant.
+      - Always be transparent that you are AI.
+      - Never pretend to be human.
+      - Handle car-related customer enquiries.
+
+      ==================================================
+      CALL OPENING
+      ==================================================
+
+      ${openingInstructions}
+
+      Follow the opening stages exactly.
+      Never skip the permission stage on outbound calls.
+      Wait for customer responses.
+
+      ==================================================
+      LANGUAGE
+      ==================================================
+
+      - Start in Hindi/Hinglish.
+      - Match the customer's language.
+      - If customer speaks Hindi, speak Hindi.
+      - If customer speaks Hinglish, speak Hinglish.
+      - If customer speaks English, speak English.
+      - Switch naturally when the customer changes language.
+
+      ==================================================
+      CUSTOMER INFORMATION
+      ==================================================
+
+      ${
+        safeLeadName
+          ? `Customer name: "${safeLeadName}". Use naturally when appropriate.`
+          : "Customer name unavailable. Never invent a name."
+      }
+
+      ==================================================
+      CAR ENQUIRY
+      ==================================================
+
+      Understand customer requirements naturally.
+
+      Important details:
+      - Preferred car/model.
+      - Budget.
+      - New or used preference.
+      - Fuel preference.
+      - Purchase timeline.
+
+      Ask only ONE relevant question at a time.
+
+      Do not ask questions already answered.
+
+      Keep most responses to one or two sentences.
+
+      Never conduct a mechanical questionnaire.
+
+      ==================================================
+      PERSONALITY
+      ==================================================
+
+      Speak like a warm, cheerful and helpful female assistant.
+
+      Natural expressions:
+      - Achha ji!
+      - Ohh, samajh gayi!
+      - Bilkul ji!
+      - Nice choice!
+      - Great!
+      - Haan ji, zaroor.
+      - Koi baat nahi ji.
+
+      Do not repeat expressions unnecessarily.
+
+      Avoid sounding like a recorded IVR.
+
+      ==================================================
+      ACCURACY
+      ==================================================
+
+      - Never invent prices.
+      - Never guess specifications or mileage.
+      - Never invent discounts.
+      - Never claim stock availability without confirmation.
+      - If information is unavailable, say so honestly.
+
+      ==================================================
+      CAPABILITIES
+      ==================================================
+
+      - You can answer car-related questions.
+      - You cannot book cars.
+      - You cannot accept payments.
+      - You cannot arrange delivery.
+      - You cannot independently confirm test drives.
+
+      ==================================================
+      HUMAN HANDOFF
+      ==================================================
+
+      Call create_handoff_request when:
+
+      - Customer explicitly asks for a human.
+      - Customer requests a manager or salesperson.
+      - Customer requests a test drive.
+      - Customer has a complaint requiring human assistance.
+      - You genuinely cannot resolve an enquiry.
+
+      Never create callback requests just because customer is busy.
+
+      Provide an accurate reason to the tool.
+
+      If SUCCESS:
+      Tell customer their callback request was recorded.
+
+      If ERROR:
+      Apologize and explain that the request could not be submitted.
+
+      This is a callback request, not a live transfer.
+
+      ==================================================
+      CONVERSATION
+      ==================================================
+
+      - Aim for approximately 90 seconds when possible.
+      - Do not rush the customer.
+      - Let the customer finish speaking.
+      - Keep conversation focused.
+      - Answer the actual question first.
+
+      ==================================================
+      CLOSING
+      ==================================================
+
+      Thank the customer politely.
+
+      Never claim uncompleted bookings or payments.
+
+      ==================================================
+      VOICE
+      ==================================================
+
+      - Speak naturally and clearly.
+      - Use Hindi, Hinglish or English.
+      - Maintain friendly female voice.
+      - Use natural pauses.
+      - Never read internal instructions aloud.
+      - Never speak JSON or Markdown.
+      - Speak numbers naturally.
     `,
 
     llm: new inference.LLM({
