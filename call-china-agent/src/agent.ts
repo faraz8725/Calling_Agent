@@ -260,7 +260,7 @@ export function createAgent(config: AgentConfig = {}) {
 
 
 */
-/*
+
 
 import { Agent, dedent, inference, llm } from "@livekit/agents";
 import { z } from "zod";
@@ -721,7 +721,7 @@ export function createAgent(config: AgentConfig = {}) {
 
 
 
-*/
+/*
 
 
 
@@ -1064,3 +1064,4 @@ Do not use outbound permission greeting.
     tools: [createHandoffRequest],
   });
 }
+*/
