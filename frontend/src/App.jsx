@@ -1,3 +1,4 @@
+// THIS IS WORKING WELL JUST ADDING AUTOMATIC TEST DRIVE BOOKING
 /*
 import { useEffect, useState } from "react";
 import {
@@ -17,6 +18,8 @@ import CallDetails from "./pages/CallDetails";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Leads from "./pages/Leads";
+import HumanHandoff from "./pages/HumanHandoff";
+import Qualifications from "./pages/Qualifications";
 import API from "./config/api";
 import "./styles/Layout.css";
 
@@ -80,7 +83,10 @@ function AppRoutes() {
     window.addEventListener("call-china-auth-change", handleAuthChange);
 
     return () => {
-      window.removeEventListener("call-china-auth-change", handleAuthChange);
+      window.removeEventListener(
+        "call-china-auth-change",
+        handleAuthChange
+      );
     };
   }, []);
 
@@ -112,15 +118,21 @@ function AppRoutes() {
       >
         <Route path="/" element={<Dashboard />} />
         <Route path="/calls" element={<CallHistory />} />
-
         <Route path="/calls/:id" element={<CallDetails />} />
         <Route path="/leads" element={<Leads />} />
+        <Route path="/qualifications" element={<Qualifications />} />
+        <Route path="/handoffs" element={<HumanHandoff />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
 
       <Route
         path="*"
-        element={<Navigate to={isAuthenticated ? "/" : "/login"} replace />}
+        element={
+          <Navigate
+            to={isAuthenticated ? "/" : "/login"}
+            replace
+          />
+        }
       />
     </Routes>
   );
@@ -136,6 +148,8 @@ function App() {
 
 export default App;
 */
+
+
 
 
 import { useEffect, useState } from "react";
@@ -157,6 +171,8 @@ import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Leads from "./pages/Leads";
 import HumanHandoff from "./pages/HumanHandoff";
+import Qualifications from "./pages/Qualifications";
+import Campaigns from "./pages/Campaigns";
 
 import API from "./config/api";
 import "./styles/Layout.css";
@@ -258,7 +274,9 @@ function AppRoutes() {
         <Route path="/calls" element={<CallHistory />} />
         <Route path="/calls/:id" element={<CallDetails />} />
         <Route path="/leads" element={<Leads />} />
+        <Route path="/qualifications" element={<Qualifications />} />
         <Route path="/handoffs" element={<HumanHandoff />} />
+        <Route path="/campaigns" element={<Campaigns />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
 
