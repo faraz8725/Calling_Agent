@@ -1,4 +1,4 @@
-.campaign-page {
+ .campaign-page {
   width: 100%;
   color: #202124;
 }
@@ -457,4 +457,81 @@
   .campaign-list-panel {
     padding: 14px;
   }
+}
+
+
+
+/* Test drive office hours */
+
+.campaign-office-hours {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.campaign-office-hours strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.campaign-office-hours p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+
+.campaign-office-hours small {
+  opacity: 0.7;
+}
+
+.campaign-office-hours-form {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 12px;
+}
+
+.campaign-office-hours-form h3 {
+  margin: 0 0 6px;
+}
+
+.campaign-office-hours-form>p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.campaign-working-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 10px 0 20px;
+}
+
+.campaign-day-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.campaign-day-option input {
+  width: auto;
+  margin: 0;
+  accent-color: #eab308;
+}
+
+.campaign-day-option:has(input:checked) {
+  border-color: #eab308;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.campaign-office-hours-form select,
+.campaign-office-hours-form input[type="time"] {
+  width: 100%;
+  box-sizing: border-box;
 }

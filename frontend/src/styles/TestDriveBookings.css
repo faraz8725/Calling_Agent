@@ -1,0 +1,258 @@
+.test-drive-page {
+  padding: 26px;
+  color: var(--text-primary, inherit);
+  min-width: 0;
+}
+
+.test-drive-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.test-drive-header h1 {
+  margin: 7px 0;
+  font-size: 28px;
+}
+
+.test-drive-header p {
+  margin: 0;
+  opacity: 0.7;
+  font-size: 14px;
+}
+
+.test-drive-eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  opacity: 0.65;
+  font-weight: 700;
+}
+
+.td-refresh-btn,
+.td-clear-btn {
+  padding: 10px 16px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.td-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.td-stat-card {
+  padding: 19px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 12px;
+  background: var(--card-bg, rgba(128, 128, 128, 0.05));
+}
+
+.td-stat-card span {
+  display: block;
+  font-size: 13px;
+  opacity: 0.7;
+  margin-bottom: 10px;
+}
+
+.td-stat-card strong {
+  font-size: 27px;
+}
+
+.td-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 15px;
+  padding: 17px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 12px;
+}
+
+.td-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 190px;
+}
+
+.td-filter label {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.td-filter select,
+.td-filter input {
+  padding: 10px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  background: var(--input-bg, transparent);
+  color: inherit;
+}
+
+.td-clear-btn {
+  min-height: 39px;
+}
+
+.td-table-container {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card-bg, transparent);
+}
+
+.td-table-scroll {
+  overflow-x: auto;
+}
+
+.td-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 950px;
+}
+
+.td-table th,
+.td-table td {
+  padding: 15px;
+  text-align: left;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+  font-size: 13px;
+}
+
+.td-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.td-table td strong,
+.td-table td small {
+  display: block;
+}
+
+.td-table td small {
+  margin-top: 5px;
+  opacity: 0.65;
+}
+
+.td-status {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  text-transform: capitalize;
+  background: rgba(128, 128, 128, 0.13);
+}
+
+.td-status.confirmed {
+  color: #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+}
+
+.td-status.completed {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.td-status.cancelled {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.td-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.td-actions button {
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.td-complete-btn {
+  color: #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+}
+
+.td-cancel-btn {
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.td-muted {
+  opacity: 0.6;
+  font-size: 11px;
+}
+
+.td-state {
+  padding: 55px 20px;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.td-empty-icon {
+  font-size: 35px;
+  margin-bottom: 10px;
+}
+
+.td-state h3 {
+  margin: 8px 0;
+}
+
+.td-state p {
+  font-size: 13px;
+}
+
+.td-error {
+  padding: 12px 15px;
+  margin-bottom: 15px;
+  color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+  border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+  .td-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .test-drive-page {
+    padding: 15px;
+  }
+
+  .test-drive-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .td-stats {
+    gap: 9px;
+  }
+
+  .td-stat-card {
+    padding: 13px;
+  }
+
+  .td-stat-card strong {
+    font-size: 22px;
+  }
+
+  .td-filter {
+    width: 100%;
+  }
+}
