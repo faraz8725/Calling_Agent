@@ -481,7 +481,7 @@ app.post("/api/calls/sync", async (req, res) => {
 
 //UPDATED AS PER HASAN BHAII INSTA REEL
 
-
+/*
 const qualificationFields = [
   "carModel",
   "budget",
@@ -657,7 +657,7 @@ app.post("/api/calls/qualification", async (req, res) => {
   }
 });
 
-
+*/
 
 // ======================================
 // OUTBOUND CALL
