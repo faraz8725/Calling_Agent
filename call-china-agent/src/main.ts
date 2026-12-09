@@ -1228,13 +1228,13 @@ export default defineAgent({
     });
 
     // ==========================================
-    // TTS CONFIGURATION - FISH AUDIO
+    // TTS CONFIGURATION - FISH AUDIO// kal raat tak yeh audio shi chal rhi thi 7a4c9d3233a5477b828a7f56d4c4a66a
     // ==========================================
 
     const tts = new inference.TTS({
       model: "fishaudio/s2.1-pro",
 
-      voice: "7a4c9d3233a5477b828a7f56d4c4a66a",
+      voice: "313176725e29428f994f316ef702e460",
 
       modelOptions: {
         latency: "low",
@@ -1264,7 +1264,7 @@ export default defineAgent({
         activationThreshold: 0.3,
       }),
 
-      turnHandling: {
+     /* turnHandling: {
         turnDetection: "stt",
 
         endpointing: {
@@ -1288,7 +1288,29 @@ export default defineAgent({
           preemptiveTts: true,
         },
       },
+*/
 
+turnHandling: {
+  turnDetection: "stt",
+
+  endpointing: {
+    minDelay: 200,
+  },
+
+  interruption: {
+    enabled: true,
+    mode: "adaptive",
+    minDuration: 200,
+    minWords: 0,
+
+    falseInterruptionTimeout: 1500,
+    resumeFalseInterruption: true,
+  },
+
+  preemptiveGeneration: {
+    preemptiveTts: true,
+  },
+},
       expressive: true,
     });
 
