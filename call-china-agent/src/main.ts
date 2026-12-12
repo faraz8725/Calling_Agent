@@ -667,6 +667,8 @@ cli.runApp(
 
 //WORKING PROPERLY HASAN BHAI NE BOLA HAI,CHANGES KARKE CALL KRU CUSTOMERS KO
 
+
+/*
 import {
   ServerOptions,
   cli,
@@ -864,31 +866,7 @@ export default defineAgent({
         activationThreshold: 0.3,
       }),
 
-     /* turnHandling: {
-        turnDetection: "stt",
-
-        endpointing: {
-          minDelay: 0,
-        },
-
-        interruption: {
-          enabled: true,
-          mode: "adaptive",
-
-          // Let the customer interrupt AI sooner.
-          minDuration: 150,
-          minWords: 0,
-
-          // Resume faster if the interruption was detected by mistake.
-          falseInterruptionTimeout: 700,
-          resumeFalseInterruption: true,
-        },
-
-        preemptiveGeneration: {
-          preemptiveTts: true,
-        },
-      },
-*/
+    
 
 turnHandling: {
   turnDetection: "stt",
@@ -1072,6 +1050,391 @@ turnHandling: {
       instructions: openingInstructions,
       allowInterruptions: true,
     });
+  },
+});
+
+cli.runApp(
+  new ServerOptions({
+    agent: fileURLToPath(import.meta.url),
+    agentName: "my-agent",
+    initializeProcessTimeout: 60_000,
+  })
+); */
+
+
+
+
+
+
+
+//TEST KR RHE HAI HASAN BHAII KE CHANGES KE BAAD WALA
+
+
+
+import {
+  ServerOptions,
+  cli,
+  defineAgent,
+  inference,
+  voice,
+} from "@livekit/agents";
+
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import { createAgent } from "./agent.ts";
+
+dotenv.config({ path: ".env.local" });
+
+// ==========================================
+// FETCH ACTIVE CAMPAIGNS FROM BACKEND
+// ==========================================
+
+async function fetchCampaignContext(): Promise<string> {
+  try {
+    const apiUrl = process.env.AGENT_DATA_API_URL
+      ?.trim()
+      .replace(/\/+$/, "");
+
+    const secret = process.env.AGENT_DATA_SECRET?.trim();
+
+    if (!apiUrl || !secret) {
+      console.error(
+        "Campaign API configuration missing. Agent will use no campaign data."
+      );
+      return "";
+    }
+
+    console.log("Fetching active FleetInfo campaigns...");
+
+    const response = await fetch(apiUrl, {
+      method: "GET",
+      headers: {
+        "x-agent-data-secret": secret,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error("Campaign API request failed:", {
+        status: response.status,
+        response: errorText.slice(0, 500),
+      });
+
+      return "";
+    }
+
+    const data = (await response.json()) as {
+      success?: boolean;
+      count?: number;
+      campaigns?: unknown[];
+    };
+
+    if (!data.success || !Array.isArray(data.campaigns)) {
+      console.error("Campaign API returned an invalid response.");
+      return "";
+    }
+
+    if (data.campaigns.length === 0) {
+      console.log("No active campaigns found.");
+      return "";
+    }
+
+    // Limit context size to avoid sending unnecessarily large data to the LLM.
+    const campaignContext = JSON.stringify(data.campaigns).slice(0, 30000);
+
+    console.log("Active campaigns loaded:", data.campaigns.length);
+
+    return campaignContext;
+  } catch (error) {
+    console.error("Could not fetch campaign data:", error);
+    return "";
+  }
+}
+
+export default defineAgent({
+  entry: async (ctx) => {
+    const callStartedAt = new Date();
+
+    let jobMetadata: {
+      direction?: string;
+      phone_number?: string;
+      lead_name?: string;
+      lead_id?: string;
+    } = {};
+
+    try {
+      const metadataText = ctx.job.metadata;
+
+      if (metadataText) {
+        jobMetadata = JSON.parse(metadataText);
+      }
+    } catch (error) {
+      console.error("Invalid job metadata:", error);
+    }
+
+    const direction: "inbound" | "outbound" =
+      jobMetadata.direction === "outbound"
+        ? "outbound"
+        : "inbound";
+
+    const outboundPhoneNumber =
+      typeof jobMetadata.phone_number === "string"
+        ? jobMetadata.phone_number
+        : "";
+
+    const leadName =
+      typeof jobMetadata.lead_name === "string"
+        ? jobMetadata.lead_name.trim().slice(0, 80)
+        : "";
+
+    const leadId =
+      typeof jobMetadata.lead_id === "string"
+        ? jobMetadata.lead_id.trim()
+        : "";
+
+    const getRoomName = () => ctx.room.name ?? "";
+
+    let callerNumber = outboundPhoneNumber;
+
+    console.log("Call direction:", direction);
+    console.log("Lead name available:", Boolean(leadName));
+    console.log("Lead ID available:", Boolean(leadId));
+
+    // ==========================================
+    // LOAD CAMPAIGN DATA
+    // ==========================================
+
+    const campaignContext = await fetchCampaignContext();
+
+    // ==========================================
+    // STT CONFIGURATION - LOW LATENCY
+    // ==========================================
+
+    const stt = new inference.STT({
+      model: "assemblyai/universal-3-6-pro",
+
+      modelOptions: {
+        mode: "min_latency",
+
+        prompt:
+          "Indian car sales phone conversation. " +
+          "Hindi, Hinglish and Indian English. " +
+          "Transcribe exact spoken words. Do not translate.",
+
+        // Reduce the wait after the customer finishes speaking.
+        min_turn_silence: 150,
+        max_turn_silence: 350,
+        vad_threshold: 0.3,
+      },
+    });
+
+    const tts = new inference.TTS({
+      model: "fishaudio/s2.1-pro",
+
+      voice: "313176725e29428f994f316ef702e460",
+
+      modelOptions: {
+        latency: "low",
+        speed: 1.0,
+      },
+    });
+
+    // ==========================================
+    // AGENT SESSION
+    // ==========================================
+
+    const session = new voice.AgentSession({
+      stt,
+
+      keytermsOptions: {
+        keyterms: ["LiveKit", "FleetInfo"],
+
+        keytermDetection: {
+          enabled: true,
+        },
+      },
+
+      tts,
+
+      vad: new inference.VAD({
+        model: "silero",
+        activationThreshold: 0.3,
+      }),
+
+      turnHandling: {
+        turnDetection: "stt",
+
+        endpointing: {
+          minDelay: 200,
+        },
+
+        interruption: {
+          enabled: true,
+          mode: "adaptive",
+          minDuration: 200,
+          minWords: 0,
+
+          falseInterruptionTimeout: 1500,
+          resumeFalseInterruption: true,
+        },
+
+        preemptiveGeneration: {
+          preemptiveTts: true,
+        },
+      },
+
+      expressive: true,
+    });
+
+    // ==========================================
+    // START SESSION
+    // ==========================================
+
+    await session.start({
+      agent: createAgent({
+        leadName,
+        leadId,
+        phoneNumber: outboundPhoneNumber,
+        direction,
+        getRoomName,
+        getCallerNumber: () => callerNumber,
+        campaignContext,
+      }),
+
+      room: ctx.room,
+
+      // No automatic greeting here.
+      // The agent must wait for the customer's first speech.
+    });
+
+    await ctx.connect();
+
+    const participant = await ctx.waitForParticipant();
+
+    callerNumber =
+      participant.attributes?.["sip.phoneNumber"] ||
+      outboundPhoneNumber ||
+      "";
+
+    console.log(
+      "Phone participant connected:",
+      callerNumber ? "Number available" : "Number unavailable"
+    );
+
+    console.log(
+      "LiveKit room name:",
+      getRoomName() || "Not available"
+    );
+
+    console.log(
+      "Customer-first opening enabled:",
+      direction
+    );
+
+    // ==========================================
+    // CALL HISTORY SYNC
+    // ==========================================
+
+    ctx.addShutdownCallback(async () => {
+      try {
+        const history = session.history;
+
+        const transcript = history.items.flatMap((item) => {
+          if (!("role" in item) || !("textContent" in item)) {
+            return [];
+          }
+
+          if (
+            item.role !== "user" &&
+            item.role !== "assistant"
+          ) {
+            return [];
+          }
+
+          const content =
+            typeof item.textContent === "string"
+              ? item.textContent
+              : "";
+
+          if (!content.trim()) {
+            return [];
+          }
+
+          return [
+            {
+              role: item.role,
+              content,
+            },
+          ];
+        });
+
+        const endedAt = new Date();
+
+        const apiUrl = process.env.CALL_HISTORY_API_URL;
+        const secret = process.env.CALL_HISTORY_SECRET;
+
+        if (!apiUrl || !secret) {
+          console.error(
+            "Call history environment variables missing"
+          );
+
+          return;
+        }
+
+        const response = await fetch(
+          `${apiUrl.replace(/\/+$/, "")}/api/calls/sync`,
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+              "x-call-history-secret": secret,
+            },
+
+            body: JSON.stringify({
+              roomName: getRoomName(),
+              callerNumber,
+              direction,
+              status: "completed",
+              startedAt: callStartedAt.toISOString(),
+              endedAt: endedAt.toISOString(),
+              transcript,
+            }),
+
+            signal: AbortSignal.timeout(10000),
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+
+          throw new Error(
+            `Backend returned ${response.status}: ${errorText}`
+          );
+        }
+
+        console.log("Call history saved successfully!");
+        console.log("Call direction:", direction);
+        console.log("Transcript messages:", transcript.length);
+      } catch (error) {
+        console.error("Call history save failed:", error);
+      }
+    });
+
+    // ==========================================
+    // CUSTOMER-FIRST OPENING
+    // ==========================================
+
+    // IMPORTANT:
+    // Do NOT call session.generateReply() here.
+    // Do NOT call session.say() here.
+    // Do NOT initiate any AI speech when the call connects.
+    //
+    // AgentSession will handle the conversation after
+    // the customer provides the first speech.
   },
 });
 
